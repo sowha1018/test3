@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생일선물 원판 룰렛</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background: #fffbeb;
+            background-image: 
+                radial-gradient(rgba(245, 158, 11, 0.2) 1.5px, transparent 0),
+                linear-gradient(135deg, #fef3c7 0%, #fffbebe6 50%, #fef8ee 100%);
+            background-size: 28px 28px, 100% 100%;
+            color: #1e293b;
+        }
+
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+
+        /* Gold Gradient Bright Card Border */
+        .gold-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(16px);
+            border: 2px solid rgba(245, 158, 11, 0.35);
+            box-shadow: 0 10px 30px -5px rgba(217, 119, 6, 0.12), 0 0 15px rgba(245, 158, 11, 0.1);
+        }
+
+        /* 3D Gold Glow Spin Button */
+        .btn-spin-gold {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .btn-spin-gold:hover {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 18px 35px -5px rgba(245, 158, 11, 0.7), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+        .btn-spin-gold:active {
+            transform: translateY(2px) scale(0.98);
+        }
+
+        .roulette-shadow {
+            filter: drop-shadow(0 15px 30px rgba(217, 119, 6, 0.25)) drop-shadow(0 0 20px rgba(245, 158, 11, 0.2));
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(254, 243, 199, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 158, 11, 0.5);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 sm:p-6 select-none">
+
+    <!-- Navigation Header -->
+    <header class="w-full max-w-5xl mx-auto gold-panel rounded-3xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center text-2xl shadow-lg font-bold">
+                <i class="fa-solid fa-gift"></i>
+            </div>
+            <div>
+                <h1 class="font-jua text-2xl sm:text-3xl text-amber-700 tracking-wide flex items-center gap-2">
+                    생일선물 원판 룰렛
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-600 font-semibold">60대 맞춤 5만 원 이하 품격 선물 10선 무작위 추첨</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Sound Toggle Button -->
+            <button id="soundToggleBtn" onclick="toggleSound()" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/80 hover:bg-amber-100/80 text-xs sm:text-sm text-amber-900 font-semibold flex items-center gap-2 transition">
+                <i id="soundIcon" class="fa-solid fa-volume-high text-amber-600"></i>
+                <span id="soundLabel" class="hidden sm:inline">소리 켜짐</span>
+            </button>
+
+            <!-- Edit Gift List Button -->
+            <button onclick="openEditModal()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 border border-amber-500/40 text-xs sm:text-sm font-bold flex items-center gap-2 transition">
+                <i class="fa-solid fa-pen-to-square"></i>
+                <span class="hidden sm:inline">선물 목록 편집 (10개)</span>
+            </button>
+
+            <!-- Fullscreen Button -->
+            <button onclick="toggleFullscreen()" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/80 hover:bg-amber-100/80 text-xs sm:text-sm text-slate-700 transition" title="전체화면">
+                <i class="fa-solid fa-expand"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="w-full max-w-5xl mx-auto flex-1 flex flex-col items-center justify-center gap-8 my-auto">
+
+        <!-- Center Roulette Section -->
+        <div class="relative flex flex-col items-center justify-center">
+            
+            <!-- Pointer Marker at Top Center -->
+            <div class="absolute -top-7 z-20 filter drop-shadow-lg">
+                <svg width="52" height="52" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 22L3 7C3 7 7 2 12 2C17 2 21 7 21 7L12 22Z" fill="#DC2626" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="12" cy="8" r="3" fill="#FFFFFF"/>
+                </svg>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="roulette-shadow relative p-3 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-amber-700 border-4 border-amber-300">
+                <canvas id="rouletteCanvas" width="480" height="480" class="max-w-full h-auto rounded-full cursor-pointer bg-white"></canvas>
+                
+                <!-- Center Pin Decor -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 bg-white border-4 border-amber-400 rounded-full flex items-center justify-center shadow-xl pointer-events-none">
+                    <div class="w-8 h-8 bg-gradient-to-tr from-amber-500 to-amber-300 rounded-full flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-crown text-slate-900 text-xs font-bold"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stylish Spin Button Underneath -->
+            <div class="mt-8">
+                <button id="spinBtn" onclick="spinWheel()" class="btn-spin-gold px-12 py-4 sm:px-16 sm:py-5 rounded-full text-slate-900 font-jua text-2xl sm:text-3xl tracking-wide flex items-center gap-3 cursor-pointer select-none border-2 border-white/60">
+                    <i class="fa-solid fa-play text-slate-900"></i> 돌리기!
+                </button>
+            </div>
+
+        </div>
+
+        <!-- 10 Candidate Gifts Cards Showcase -->
+        <div class="w-full gold-panel rounded-3xl p-5 mt-4">
+            <h3 class="font-jua text-xl text-amber-800 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-amber-600"></i> 현재 룰렛 선물 후보 (10종 세트)
+            </h3>
+            <div id="giftCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                <!-- Dynamically Populated 10 Cards -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-5xl mx-auto mt-8 text-center text-xs text-slate-500 font-medium">
+        💡 60대 남성의 건강과 실용성을 고려해 5만 원 이하 예산으로 엄선된 10가지 맞춤 선물입니다.
+    </footer>
+
+    <!-- Winner Celebration Modal -->
+    <div id="winnerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 p-4">
+        <div id="winnerModalCard" class="gold-panel bg-white border-4 border-amber-400 text-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl transform scale-90 transition-transform duration-300 relative overflow-hidden">
+            
+            <div class="w-20 h-20 bg-gradient-to-tr from-amber-400 to-amber-200 text-amber-950 rounded-full flex items-center justify-center text-4xl mx-auto mb-4 border-4 border-amber-300 shadow-lg animate-bounce">
+                <span id="winnerIcon">🎁</span>
+            </div>
+
+            <p class="text-xs font-bold text-amber-600 tracking-widest uppercase mb-1">🎉 당첨된 생일선물 🎉</p>
+            <h2 id="winnerTitle" class="font-jua text-3xl text-amber-900 mb-2">
+                정관장 홍삼 스틱
+            </h2>
+            <p id="winnerPrice" class="text-xs font-bold text-amber-800 mb-4 bg-amber-100 py-1 px-3 rounded-full inline-block border border-amber-300">
+                약 40,000원 대
+            </p>
+
+            <p id="winnerDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed bg-amber-50/80 p-4 rounded-2xl border border-amber-200 mb-6">
+                선물 설명이 여기에 표시됩니다.
+            </p>
+
+            <div class="flex gap-3">
+                <button onclick="closeWinnerModal()" class="flex-1 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-jua rounded-xl transition cursor-pointer border border-slate-300">
+                    다시 돌리기
+                </button>
+                <button onclick="confirmGiftChoice()" class="flex-1 py-3.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-jua font-bold rounded-xl transition shadow-lg cursor-pointer">
+                    이 선물로 확정!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Gift List Modal -->
+    <div id="editModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 p-4">
+        <div class="gold-panel bg-white border-2 border-amber-400 text-slate-900 rounded-3xl p-6 max-w-xl w-full shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-jua text-xl text-amber-800 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> 선물 목록 수정 (10개)
+                </h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div id="editInputsContainer" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                <!-- Dynamically generated edit inputs -->
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="resetDefaultGifts()" class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-amber-800 border border-amber-300 text-xs font-bold rounded-xl transition cursor-pointer">
+                    기본값 복원
+                </button>
+                <button onclick="saveCustomGifts()" class="flex-1 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-jua font-bold rounded-xl transition shadow-lg cursor-pointer">
+                    저장 및 룰렛 반영
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default 10 Gifts for 60s Males (~50,000 KRW limit)
+        const defaultGifts = [
+            {
+                id: 1,
+                name: "🌿 홍삼 스틱 세트",
+                price: "약 35,000원 ~ 45,000원",
+                desc: "피로 회복과 면역력 증진에 효과적인 최고 인기의 건강 보양 선물입니다.",
+                icon: "🌿",
+                color: "#FFB3BA" // Pastel Rose
+            },
+            {
+                id: 2,
+                name: "💳 5만원 상품권",
+                price: "50,000원",
+                desc: "백화점이나 마트에서 원하는 품목을 자유롭게 구매하실 수 있는 실용성 1위 선물입니다.",
+                icon: "💳",
+                color: "#FFDFBA" // Pastel Peach
+            },
+            {
+                id: 3,
+                name: "🧣 캐시미어 머플러",
+                price: "약 35,000원 ~ 48,000원",
+                desc: "체온을 따뜻하게 유지해주며 품격 있는 스타일을 완성해주는 클래식 보온 아이템입니다.",
+                icon: "🧣",
+                color: "#BAE1FF" // Pastel Sky Blue
+            },
+            {
+                id: 4,
+                name: "💵 현금 5만원",
+                price: "50,000원",
+                desc: "원하시는 곳에 부담 없이 마음껏 사용하실 수 있는 가장 실용적인 현금 선물입니다.",
+                icon: "💵",
+                color: "#FFC6FF" // Pastel Pink
+            },
+            {
+                id: 5,
+                name: "🧴 남성화장품세트",
+                price: "약 35,000원 ~ 48,000원",
+                desc: "피부 보습과 건강을 한 번에 케어해 주는 남성 전용 화장품 세트입니다.",
+                icon: "🧴",
+                color: "#E8AAFF" // Pastel Lavender
+            },
+            {
+                id: 6,
+                name: "🧦 고급 신사 양말 세트",
+                price: "약 20,000원 ~ 30,000원",
+                desc: "착용감이 부드럽고 쾌적하며 매일 유용하게 쓰이는 실용적인 신사 선물입니다.",
+                icon: "🧦",
+                color: "#BDB2FF" // Pastel Periwinkle
+            },
+            {
+                id: 7,
+                name: "👕 따뜻한 티셔츠",
+                price: "약 35,000원 ~ 48,000원",
+                desc: "일상에서 편안하고 따뜻하게 입으실 수 있는 고품질 상의 티셔츠 선물입니다.",
+                icon: "👕",
+                color: "#FFFFBA" // Pastel Cream Yellow
+            },
+            {
+                id: 8,
+                name: "🥩 한우 5만원",
+                price: "약 50,000원",
+                desc: "부드럽고 풍미가 뛰어난 최고급 고품질 한우 선물 세트입니다.",
+                icon: "🥩",
+                color: "#BAFFC9" // Pastel Mint Green
+            },
+            {
+                id: 9,
+                name: "💊 멀티비타민 영양제",
+                price: "약 35,000원 ~ 45,000원",
+                desc: "60대 남성 필수 영양소를 균형 있게 채워주는 활력 충전 영양제 선물입니다.",
+                icon: "💊",
+                color: "#CAFFBF" // Pastel Soft Lime
+            },
+            {
+                id: 10,
+                name: "☕ 컴포즈커피쿠폰 3만원",
+                price: "30,000원",
+                desc: "맛있는 커피와 다양한 음료를 언제든 즐기실 수 있는 컴포즈커피 모바일 쿠폰입니다.",
+                icon: "☕",
+                color: "#D8B4FE" // Pastel Purple
+            }
+        ];
+
+        let gifts = JSON.parse(JSON.stringify(defaultGifts));
+        let currentAngle = 0;
+        let isSpinning = false;
+        let soundEnabled = true;
+
+        // Web Audio Synthesizer
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+        }
+
+        function playTickSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(700, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(250, audioCtx.currentTime + 0.04);
+                
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.04);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function playFanfareSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5, E5, G5, C6, E6
+                notes.forEach((freq, index) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + index * 0.1);
+                    
+                    gain.gain.setValueAtTime(0, audioCtx.currentTime + index * 0.1);
+                    gain.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + index * 0.1 + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + index * 0.1 + 0.45);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start(audioCtx.currentTime + index * 0.1);
+                    osc.stop(audioCtx.currentTime + index * 0.1 + 0.45);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const label = document.getElementById('soundLabel');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-amber-400';
+                label.innerText = '소리 켜짐';
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-500';
+                label.innerText = '소리 끔';
+            }
+        }
+
+        const canvas = document.getElementById('rouletteCanvas');
+        const ctx = canvas.getContext('2d');
+        const center = canvas.width / 2;
+        const radius = center - 12;
+
+        function drawWheel() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const numSlices = gifts.length;
+            const sliceAngle = (2 * Math.PI) / numSlices;
+
+            for (let i = 0; i < numSlices; i++) {
+                const startAngle = currentAngle + i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+                
+                // Draw slice wedge
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = gifts[i].color;
+                ctx.fill();
+
+                // Gold Slice Divider Borders
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Draw Slice Text
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#0f172a';
+
+                // Font size & custom font 'Jua' setting
+                let fontSize = 18;
+                if (numSlices > 12) fontSize = 13;
+                else if (numSlices > 8) fontSize = 16;
+                ctx.font = `bold ${fontSize}px "Jua", sans-serif`;
+
+                // White glow halo shadow for maximum contrast on pastel colors
+                ctx.shadowColor = '#FFFFFF';
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+
+                let text = gifts[i].name;
+                if (text.length > 11) {
+                    text = text.substring(0, 10) + '…';
+                }
+
+                ctx.fillText(text, radius - 20, 0);
+                ctx.restore();
+            }
+        }
+
+        function renderCardsGrid() {
+            const grid = document.getElementById('giftCardsGrid');
+            grid.innerHTML = gifts.map(g => `
+                <div class="bg-white/80 border border-amber-200/80 rounded-2xl p-3 text-center flex flex-col justify-between hover:border-amber-400 transition shadow-sm">
+                    <div>
+                        <div class="text-2xl mb-1">${g.icon}</div>
+                        <h4 class="font-jua text-xs sm:text-sm text-slate-800">${g.name}</h4>
+                    </div>
+                    <span class="text-[10px] font-bold text-amber-800 mt-2 bg-amber-100 py-0.5 px-2 rounded-full border border-amber-300 inline-block">
+                        ${g.price}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        let lastPassedSlice = -1;
+
+        function spinWheel() {
+            if (isSpinning || gifts.length === 0) return;
+
+            initAudio();
+            isSpinning = true;
+            const spinBtn = document.getElementById('spinBtn');
+            spinBtn.disabled = true;
+            spinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const numSlices = gifts.length;
+            const sliceAngle = (2 * Math.PI) / numSlices;
+
+            // Random revolutions (6 to 10 full turns) + offset
+            const randomRotation = (Math.random() * 5 + 6) * 2 * Math.PI;
+            const targetAngle = currentAngle + randomRotation;
+            
+            const duration = 4800; // ms
+            const starttime = performance.now();
+            const startAngle = currentAngle;
+
+            function animateSpin(now) {
+                const elapsed = now - starttime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                // Cubic ease-out deceleration
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+
+                // Pointer is fixed at TOP (-PI/2 or 1.5 * PI)
+                const normalizedAngle = (2 * Math.PI - (currentAngle % (2 * Math.PI)) + Math.PI * 1.5) % (2 * Math.PI);
+                const currentSliceIndex = Math.floor(normalizedAngle / sliceAngle);
+
+                if (currentSliceIndex !== lastPassedSlice) {
+                    playTickSound();
+                    lastPassedSlice = currentSliceIndex;
+                }
+
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateSpin);
+                } else {
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    spinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                    const winningIndex = currentSliceIndex % numSlices;
+                    const winningGift = gifts[winningIndex];
+
+                    showWinnerModal(winningGift);
+                }
+            }
+
+            requestAnimationFrame(animateSpin);
+        }
+
+        function showWinnerModal(gift) {
+            document.getElementById('winnerIcon').innerText = gift.icon;
+            document.getElementById('winnerTitle').innerText = gift.name;
+            document.getElementById('winnerPrice').innerText = gift.price;
+            document.getElementById('winnerDesc').innerText = gift.desc;
+
+            // Fire Explosive Fanfare Confetti Burst
+            const count = 200;
+            const defaults = { origin: { y: 0.55 } };
+
+            function fire(particleRatio, opts) {
+                confetti(Object.assign({}, defaults, opts, {
+                    particleCount: Math.floor(count * particleRatio)
+                }));
+            }
+
+            fire(0.25, { spread: 26, startVelocity: 55 });
+            fire(0.2, { spread: 60 });
+            fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8 });
+            fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
+            fire(0.1, { spread: 120, startVelocity: 45 });
+
+            playFanfareSound();
+
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerModalCard');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                card.classList.remove('scale-90');
+                card.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeWinnerModal() {
+            const modal = document.getElementById('winnerModal');
+            const card = document.getElementById('winnerModalCard');
+            modal.classList.add('opacity-0');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-90');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function confirmGiftChoice() {
+            closeWinnerModal();
+        }
+
+        // Edit Modal Controls
+        function openEditModal() {
+            const container = document.getElementById('editInputsContainer');
+            container.innerHTML = gifts.map((g, idx) => `
+                <div class="bg-amber-50/80 p-3 rounded-2xl border border-amber-200 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-amber-800 w-12">선물 ${idx + 1}</span>
+                        <input type="text" id="editName_${idx}" value="${g.name}" class="flex-1 bg-white border border-slate-300 text-sm rounded-xl px-3 py-1.5 text-slate-800 focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="editPrice_${idx}" value="${g.price}" placeholder="가격대" class="bg-white border border-slate-300 text-xs rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-amber-400">
+                        <input type="text" id="editDesc_${idx}" value="${g.desc}" placeholder="선물 설명" class="bg-white border border-slate-300 text-xs rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+            `).join('');
+
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function saveCustomGifts() {
+            for (let i = 0; i < gifts.length; i++) {
+                const nameInput = document.getElementById(`editName_${i}`).value.trim();
+                const priceInput = document.getElementById(`editPrice_${i}`).value.trim();
+                const descInput = document.getElementById(`editDesc_${i}`).value.trim();
+
+                if (nameInput) gifts[i].name = nameInput;
+                if (priceInput) gifts[i].price = priceInput;
+                if (descInput) gifts[i].desc = descInput;
+            }
+            drawWheel();
+            renderCardsGrid();
+            closeEditModal();
+        }
+
+        function resetDefaultGifts() {
+            gifts = JSON.parse(JSON.stringify(defaultGifts));
+            drawWheel();
+            renderCardsGrid();
+            closeEditModal();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Init on Load
+        window.onload = function() {
+            drawWheel();
+            renderCardsGrid();
+        };
+    </script>
+</body>
+</html>
